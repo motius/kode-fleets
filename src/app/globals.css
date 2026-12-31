@@ -17,10 +17,14 @@
   --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
 }
 
+html {
+  color-scheme: dark;
+}
+
 html,
 body {
-  background-color: #f6f3ea;
-  color: #0b1b2b;
+  background-color: #0b1b2b;
+  color: #f6f3ea;
 }
 
 .tabular-nums {

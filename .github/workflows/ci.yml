@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+        env:
+          # Schema/client generation only; no network/database operation is run.
+          POSTGRES_DATABASE_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/kode_fleets?sslmode=disable
+          POSTGRES_DIRECT_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/kode_fleets?sslmode=disable
+      - name: Prisma schema validation
+        run: npx prisma validate
+        env:
+          POSTGRES_DATABASE_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/kode_fleets?sslmode=disable
+          POSTGRES_DIRECT_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/kode_fleets?sslmode=disable
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - name: Production build
+        run: npm run build
+        env:
+          # Build-time schema/client generation only; no database is contacted.
+          POSTGRES_DATABASE_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/kode_fleets?sslmode=disable
+          POSTGRES_DIRECT_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/kode_fleets?sslmode=disable
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

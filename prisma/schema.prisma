@@ -19,8 +19,8 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  url       = env("POSTGRES_DATABASE_URL")
+  directUrl = env("POSTGRES_DIRECT_URL")
 }
 
 // =============================================================================
@@ -31,6 +31,15 @@ enum MembershipStatus {
   ACTIVE
   INVITED
   SUSPENDED
+}
+
+enum OrganizationRole {
+  Owner
+  Admin
+  Manager
+  Accountant
+  Staff
+  Client
 }
 
 enum AssetCategory {
@@ -126,20 +135,25 @@ enum NotificationStatus {
 // =============================================================================
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique
-  phone        String?
-  fullName     String    @map("full_name")
-  passwordHash String    @map("password_hash")
-  isPlatformAdmin Boolean @default(false) @map("is_platform_admin")
-  mfaEnabled   Boolean   @default(false) @map("mfa_enabled")
-  isActive     Boolean   @default(true) @map("is_active")
-  verifiedAt   DateTime? @map("verified_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  id               String    @id @default(uuid()) @db.Uuid
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(false) @map("email_verified")
+  image            String?
+  phone            String?
+  fullName         String?   @map("full_name")
+  isPlatformAdmin  Boolean   @default(false) @map("is_platform_admin")
+  twoFactorEnabled Boolean   @default(false) @map("two_factor_enabled")
+  isActive         Boolean   @default(true) @map("is_active")
+  verifiedAt       DateTime? @map("verified_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   memberships      OrganizationMembership[]
   invitationsSent  Invitation[]             @relation("InvitationSentBy")
+  authAccounts     AuthAccount[]
+  authSessions     AuthSession[]
+  twoFactors       TwoFactor[]
   notifications    Notification[]
   auditLogs        AuditLog[]               @relation("AuditActor")
   postedJournals   JournalEntry[]           @relation("JournalPostedBy")
@@ -160,37 +174,37 @@ model Organization {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  settings       OrganizationSettings?
-  subscription   Subscription?
-  branches       Branch[]
-  roles          Role[]
-  memberships    OrganizationMembership[]
-  invitations    Invitation[]
-  assets         Asset[]
-  vehicles       Vehicle[]
-  drivers        Driver[]
-  trips          VehicleTrip[]
-  maintenances   VehicleMaintenance[]
-  farms          Farm[]
-  crops          Crop[]
-  harvests       Harvest[]
-  livestock      Livestock[]
-  properties     Property[]
-  buildings      Building[]
-  rooms          Room[]
-  tenants        Tenant[]
-  leases         Lease[]
-  rentPayments   RentPayment[]
-  suppliers      Supplier[]
-  incomes        Income[]
-  expenses       Expense[]
-  payments       Payment[]
-  accounts       Account[]
-  journalEntries JournalEntry[]
+  settings        OrganizationSettings?
+  subscription    Subscription?
+  branches        Branch[]
+  roles           Role[]
+  memberships     OrganizationMembership[]
+  invitations     Invitation[]
+  assets          Asset[]
+  vehicles        Vehicle[]
+  drivers         Driver[]
+  trips           VehicleTrip[]
+  maintenances    VehicleMaintenance[]
+  farms           Farm[]
+  crops           Crop[]
+  harvests        Harvest[]
+  livestock       Livestock[]
+  properties      Property[]
+  buildings       Building[]
+  rooms           Room[]
+  tenants         Tenant[]
+  leases          Lease[]
+  rentPayments    RentPayment[]
+  suppliers       Supplier[]
+  incomes         Income[]
+  expenses        Expense[]
+  payments        Payment[]
+  accounts        Account[]
+  journalEntries  JournalEntry[]
   idempotencyKeys IdempotencyKey[]
-  documents      Document[]
-  notifications  Notification[]
-  auditLogs      AuditLog[]
+  documents       Document[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
 
   @@map("organizations")
 }
@@ -210,26 +224,26 @@ model OrganizationSettings {
 }
 
 model SubscriptionPlan {
-  id               String         @id @default(uuid()) @db.Uuid
-  code             String         @unique
-  name             String
-  priceMinor       BigInt         @map("price_minor")
-  currency         String         @default("KES") @db.Char(3)
-  billingInterval  String         @default("MONTHLY") @map("billing_interval")
-  isActive         Boolean        @default(true) @map("is_active")
-  subscriptions    Subscription[]
+  id              String         @id @default(uuid()) @db.Uuid
+  code            String         @unique
+  name            String
+  priceMinor      BigInt         @map("price_minor")
+  currency        String         @default("KES") @db.Char(3)
+  billingInterval String         @default("MONTHLY") @map("billing_interval")
+  isActive        Boolean        @default(true) @map("is_active")
+  subscriptions   Subscription[]
 
   @@map("subscription_plans")
 }
 
 model Subscription {
-  id             String   @id @default(uuid()) @db.Uuid
-  organizationId String   @unique @map("organization_id") @db.Uuid
-  planId         String   @map("plan_id") @db.Uuid
-  status         String   @default("ACTIVE")
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @unique @map("organization_id") @db.Uuid
+  planId           String    @map("plan_id") @db.Uuid
+  status           String    @default("ACTIVE")
   currentPeriodEnd DateTime? @map("current_period_end")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   plan         SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
@@ -246,7 +260,8 @@ model Branch {
   isActive       Boolean  @default(true) @map("is_active")
   createdAt      DateTime @default(now()) @map("created_at")
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  memberships  OrganizationMembership[]
   vehicles     Vehicle[]
   farms        Farm[]
   properties   Property[]
@@ -257,12 +272,12 @@ model Branch {
 }
 
 model Role {
-  id             String   @id @default(uuid()) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  key            String
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  key            OrganizationRole
   name           String
-  isSystem       Boolean  @default(false) @map("is_system")
-  createdAt      DateTime @default(now()) @map("created_at")
+  isSystem       Boolean          @default(false) @map("is_system")
+  createdAt      DateTime         @default(now()) @map("created_at")
 
   organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   permissions  RolePermission[]
@@ -298,6 +313,7 @@ model OrganizationMembership {
   organizationId String           @map("organization_id") @db.Uuid
   userId         String           @map("user_id") @db.Uuid
   roleId         String           @map("role_id") @db.Uuid
+  branchId       String?          @map("branch_id") @db.Uuid
   status         MembershipStatus @default(ACTIVE)
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
@@ -305,28 +321,105 @@ model OrganizationMembership {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
   role         Role         @relation(fields: [organizationId, roleId], references: [organizationId, id], onDelete: Restrict)
+  branch       Branch?      @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict)
 
-  @@unique([organizationId, userId])
-  @@index([userId])
+  @@unique([organizationId, userId, branchId])
+  @@index([userId, organizationId])
   @@map("organization_memberships")
 }
 
 model Invitation {
-  id             String    @id @default(uuid()) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
   email          String
-  roleKey        String    @map("role_key")
-  tokenHash      String    @unique @map("token_hash")
-  invitedById    String    @map("invited_by_id") @db.Uuid
-  expiresAt      DateTime  @map("expires_at")
-  acceptedAt     DateTime? @map("accepted_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
+  roleKey        OrganizationRole @map("role_key")
+  tokenHash      String           @unique @map("token_hash")
+  invitedById    String           @map("invited_by_id") @db.Uuid
+  expiresAt      DateTime         @map("expires_at")
+  acceptedAt     DateTime?        @map("accepted_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   invitedBy    User         @relation("InvitationSentBy", fields: [invitedById], references: [id], onDelete: Restrict)
 
   @@index([organizationId, email])
   @@map("invitations")
+}
+
+// Better Auth identity/session tables. AuthAccount deliberately avoids the
+// finance-domain Account model below. Better Auth IDs are configured as UUIDs.
+model AuthAccount {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id") @db.Uuid
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("auth_accounts")
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model TwoFactor {
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @map("user_id") @db.Uuid
+  secret                  String
+  backupCodes             String    @map("backup_codes")
+  verified                Boolean   @default(false)
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+  @@map("two_factor")
+}
+
+model RateLimit {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  count       Int
+  lastRequest DateTime @map("last_request")
+
+  @@map("rate_limits")
 }
 
 // =============================================================================
@@ -477,14 +570,14 @@ model Farm {
 }
 
 model Crop {
-  id                 String    @id @default(uuid()) @db.Uuid
-  organizationId     String    @map("organization_id") @db.Uuid
-  farmId             String    @map("farm_id") @db.Uuid
-  cropType           String    @map("crop_type")
-  plantedAt          DateTime  @map("planted_at")
-  expectedHarvestAt  DateTime? @map("expected_harvest_at")
-  status             String    @default("GROWING")
-  createdAt          DateTime  @default(now()) @map("created_at")
+  id                String    @id @default(uuid()) @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  farmId            String    @map("farm_id") @db.Uuid
+  cropType          String    @map("crop_type")
+  plantedAt         DateTime  @map("planted_at")
+  expectedHarvestAt DateTime? @map("expected_harvest_at")
+  status            String    @default("GROWING")
+  createdAt         DateTime  @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   farm         Farm         @relation(fields: [organizationId, farmId], references: [organizationId, id], onDelete: Restrict)
@@ -650,12 +743,12 @@ model RentPayment {
 // =============================================================================
 
 model Supplier {
-  id             String    @id @default(uuid()) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
   name           String
   phone          String?
   email          String?
-  createdAt      DateTime  @default(now()) @map("created_at")
+  createdAt      DateTime @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   expenses     Expense[]
@@ -723,17 +816,17 @@ model Expense {
 }
 
 model Payment {
-  id                String           @id @default(uuid()) @db.Uuid
-  organizationId    String           @map("organization_id") @db.Uuid
-  reference         String
-  direction         PaymentDirection
-  method            PaymentMethod
-  providerRef       String?          @map("provider_ref")
-  amountMinor       BigInt           @map("amount_minor")
-  currency          String           @default("KES") @db.Char(3)
-  status            PaymentStatus    @default(PENDING)
-  verifiedAt        DateTime?        @map("verified_at")
-  createdAt         DateTime         @default(now()) @map("created_at")
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  reference      String
+  direction      PaymentDirection
+  method         PaymentMethod
+  providerRef    String?          @map("provider_ref")
+  amountMinor    BigInt           @map("amount_minor")
+  currency       String           @default("KES") @db.Char(3)
+  status         PaymentStatus    @default(PENDING)
+  verifiedAt     DateTime?        @map("verified_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 

@@ -1,5 +1,16 @@
 # KODE FLEETS — Progress Log
 
+## 2026-12-31 — Phase 1: Secure Foundation (implementation status)
+
+- **Implemented in source:** removed the fake client-side sign-in and the mounted business dashboard; the workspace compatibility module returns empty state and never reads, writes, imports, or deletes browser storage. Auto-seeded MOTIUS records and their synthetic ledger test were removed. No default user or sample business records are created.
+- **Implemented in source:** Better Auth server-side email/password integration with Argon2id callbacks, four-hour database sessions, database-backed request throttling, TOTP/recovery-code sign-in support, invitation/password-reset endpoints explicitly unavailable without a mail provider, same-origin all-session revocation, safe API errors, and deny-by-default tenant permission guards.
+- **Database artifacts:** PostgreSQL-only Prisma configuration and schema include tenant/branch/membership, roles and permissions, invitations, audit log, Better Auth `User`/`AuthAccount`/`AuthSession`/`Verification`/`TwoFactor`/rate-limit models. Offline-generated initial SQL and forced-RLS/audit-trigger SQL are present. Both migrations were applied successfully to an isolated, disposable local PostgreSQL 16 database; a real RLS smoke test as a non-bypass role confirmed tenant and notification-recipient isolation. No user/production database was touched.
+- **CI:** added ESLint flat config and GitHub Actions steps for lint, typecheck, unit tests, Prisma validation/client generation, production build, `npm audit --audit-level=high`, and Gitleaks.
+- **Verified facts / blockers:** dependencies include patched Next.js 16.5.3 and Better Auth 1.7.32; PostgreSQL runtime and direct DSNs, an `AUTH_SECRET`, mail delivery credentials/provider, and a least-privilege database-role setup were not supplied. No DB/auth/mail integration success is claimed. The app fails closed in the current Preview.
+- **Legacy browser records:** not touched and not migrated; records remain in each browser. No approved export/import path exists yet. Users should not enter real data into the disconnected Preview.
+- **Next step:** report and stop for Phase 1 approval. Do not build Phase 2's dock/launcher or any service module until approval and required PostgreSQL/mail inputs are supplied.
+- **Post-fix checks:** Prisma schema validation (dummy DSNs), lint, typecheck, 16/16 unit tests, `npm audit --audit-level=high` (0 vulnerabilities), and production build all passed. Build output confirms `/` is request-time dynamic. Local PostgreSQL 16 migration replay exposed and led to a fix for the notification RLS policy assumption; a clean replay of both migrations and a two-tenant/three-notification isolation smoke test then passed. This does not verify production credentials, DB-role provisioning, auth flows, or mail delivery.
+
 ## 2026-12-31 — Phase 0: Master Specification Reconciliation
 
 - **Completed:**
@@ -9,8 +20,7 @@
   - Reconciled `docs/ARCHITECTURE.md` with the Master Specification: Kenya defaults (`KES`/`KSh`, `Africa/Nairobi`), M-Pesa & KRA eTIMS integration boundaries, exact Imperial Blue palette (`#102A43`, `#0B1B2B`, `#183B56`, `#B18B32`, `#F6F3EA`, `#FFFFFF`, `#7B858D`, `#216B4D`, `#A13C3C`), Playfair Display + Inter (`tabular-nums`), balance-scale symbol, and **Recharts performance graphs**.
   - Updated `docs/DEVELOPMENT_ROADMAP.md` to match Phases 0–8 of the Master Specification.
   - Expanded baseline `prisma/schema.prisma` to reflect the full multi-tenant entity model (`Branch`, `Role`, `Permission`, `RolePermission`, `Driver`, `VehicleTrip`, `VehicleMaintenance`, `Crop`, `Harvest`, `Livestock`, `Building`, `Room`, `Tenant`, `Lease`, `RentPayment`, `Supplier`, `Income`, `Payment`, `Document`, `Subscription`, `SubscriptionPlan`, `Invitation`, `OrganizationSettings`).
-- **Pending / Next Recommended Task:**
-  - Initialize **Phase 1: Secure Foundation** (`git init`, `package.json`, strict `tsconfig.json`, Next.js App Router, Tailwind CSS with Imperial Blue tokens, Playfair Display + Inter fonts, Vitest, managed PostgreSQL setup, initial migration with RLS & ledger immutability triggers, invite-only auth, organisations/RBAC, and responsive app shell).
+- **Historical next task (superseded by the Phase 1 entry above):** initialize the secure foundation. The prior live browser workspace and sample figures described in the older progress entries are no longer mounted or seeded by the current application source.
 
 ## 2026-12-31 — Live UI Design Preview
 

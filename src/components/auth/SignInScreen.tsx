@@ -1,134 +1,168 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
-interface SignInScreenProps {
-  onSignIn: (email: string) => void;
-}
-
-export function SignInScreen({ onSignIn }: SignInScreenProps) {
-  const [email, setEmail] = useState("admin@motius.co.ke");
+export function SignInScreen() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [code, setCode] = useState("");
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim() || !email.includes("@")) {
-      setError("Enter a valid email address.");
-      return;
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+
+    try {
+      const response = await fetch(
+        twoFactorRequired
+          ? useRecoveryCode
+            ? "/api/auth/two-factor/verify-backup-code"
+            : "/api/auth/two-factor/verify-totp"
+          : "/api/auth/sign-in/email",
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(
+            twoFactorRequired
+              ? useRecoveryCode
+                ? { code }
+                : { code, trustDevice: false }
+              : { email: email.trim(), password }
+          ),
+        }
+      );
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(
+          response.status === 503
+            ? "Secure sign-in is unavailable because the PostgreSQL/auth configuration is not connected."
+            : "Sign-in failed. Check your credentials or contact your organization administrator."
+        );
+        return;
+      }
+      if (!twoFactorRequired && result?.twoFactorRedirect === true) {
+        setTwoFactorRequired(true);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Sign-in could not be completed. Please try again later.");
+    } finally {
+      setBusy(false);
     }
-    if (password.trim().length < 4) {
-      setError("Enter your password (min. 4 chars in local preview mode).");
-      return;
-    }
-    onSignIn(email.trim());
   }
 
+  const inputClassName =
+    "min-h-11 w-full rounded-xl border border-[#36516b] bg-[#0b1b2b] px-4 py-3 text-sm text-[#f6f3ea] outline-none placeholder:text-[#aab7c4] focus:border-metallic-gold focus:ring-2 focus:ring-metallic-gold/30";
+
   return (
-    <div className="min-h-screen bg-warm-ivory flex flex-col items-center justify-center px-5 py-12 text-imperial-deep">
-      <div className="w-full max-w-[390px] flex flex-col items-center">
-        {/* Icon Badge */}
-        <img
-          src="/branding/kode-fleets-app-icon.jpg"
-          alt="KODE Fleets balance scale emblem"
-          width={76}
-          height={76}
-          className="h-[76px] w-[76px] rounded-[20px] shadow-[0_10px_28px_rgba(11,27,43,0.22)] border border-metallic-gold/30 object-cover"
-        />
-
-        {/* Wordmark */}
-        <h1 className="mt-5 font-serif text-[32px] font-semibold tracking-tight text-imperial-deep leading-none">
-          KODE Fleets
-        </h1>
-        <div className="mt-3.5 h-[1.5px] w-14 bg-metallic-gold/80" />
-        <p className="mt-3.5 text-center text-[13px] text-muted-grey">
-          Every shilling in, every shilling out — weighed per asset.
-        </p>
-
-        {/* Auth Card */}
-        <form
-          onSubmit={handleSubmit}
-          className="mt-7 w-full rounded-2xl bg-surface-white border border-border-ivory p-6 sm:p-7 shadow-[0_2px_12px_rgba(11,27,43,0.04)] space-y-5"
-        >
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-grey">
-            Authorised Access Only
-          </p>
-
-          <div>
-            <label
-              htmlFor="kf-email"
-              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-imperial-secondary mb-2"
-            >
-              Email Address
-            </label>
-            <input
-              id="kf-email"
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError(null);
-              }}
-              placeholder="you@company.com"
-              className="w-full rounded-xl border border-border-ivory bg-surface-white px-4 py-3 text-sm text-imperial-deep placeholder:text-muted-grey/70 outline-none focus:border-imperial-blue"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="kf-password"
-              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-imperial-secondary mb-2"
-            >
-              Password
-            </label>
-            <div className="relative">
+    <section className="mt-8 w-full max-w-md rounded-2xl border border-[#183b56] bg-[#102a43] p-6 shadow-sm sm:p-8">
+      <h2 className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#d4dce4]">
+        {twoFactorRequired ? "Two-factor verification" : "Authorized access only"}
+      </h2>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+        {!twoFactorRequired ? (
+          <>
+            <div>
+              <label htmlFor="kf-email" className="mb-2 block text-sm font-medium text-[#f6f3ea]">
+                Email address
+              </label>
+              <input
+                id="kf-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                maxLength={254}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className={inputClassName}
+              />
+            </div>
+            <div>
+              <label htmlFor="kf-password" className="mb-2 block text-sm font-medium text-[#f6f3ea]">
+                Password
+              </label>
               <input
                 id="kf-password"
-                type={showPassword ? "text" : "password"}
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={128}
                 value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError(null);
-                }}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-border-ivory bg-surface-white pl-4 pr-16 py-3 text-sm text-imperial-deep placeholder:text-muted-grey/70 outline-none focus:border-imperial-blue"
+                onChange={(event) => setPassword(event.target.value)}
+                className={inputClassName}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-grey hover:text-imperial-blue"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
             </div>
+          </>
+        ) : (
+          <div>
+            <label htmlFor="kf-code" className="mb-2 block text-sm font-medium text-[#f6f3ea]">
+              {useRecoveryCode ? "Recovery code" : "Authenticator code"}
+            </label>
+            <input
+              id="kf-code"
+              name="code"
+              inputMode={useRecoveryCode ? "text" : "numeric"}
+              autoComplete="one-time-code"
+              required
+              maxLength={32}
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              className={inputClassName}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setUseRecoveryCode((current) => !current);
+                setCode("");
+                setError(null);
+              }}
+              className="mt-3 min-h-11 text-sm font-medium text-[#e2c77c] underline"
+            >
+              {useRecoveryCode ? "Use authenticator code" : "Use a recovery code"}
+            </button>
           </div>
-
-          {error && (
-            <p className="text-xs font-medium text-financial-red">{error}</p>
-          )}
-
+        )}
+        {error && (
+          <p role="alert" className="text-sm font-medium text-[#ffb4ab]">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+          className="min-h-11 w-full rounded-xl bg-metallic-gold px-5 py-3 text-sm font-semibold text-[#0b1b2b] transition-colors hover:bg-[#c5a24b] disabled:cursor-wait disabled:opacity-60"
+        >
+          {busy ? "Checking…" : twoFactorRequired ? "Verify and sign in" : "Sign in"}
+        </button>
+        {twoFactorRequired && (
           <button
-            type="submit"
-            className="w-full rounded-xl bg-imperial-deep hover:bg-imperial-blue text-white py-3.5 text-sm font-semibold transition-colors"
+            type="button"
+            onClick={() => {
+              setTwoFactorRequired(false);
+              setCode("");
+              setError(null);
+            }}
+            className="min-h-11 w-full text-sm text-[#d4dce4] underline"
           >
-            Sign in
+            Return to email and password
           </button>
-
-          <p className="text-center text-xs text-muted-grey leading-relaxed">
-            Accounts are issued by KODE. There is no public sign-up — ask the
-            administrator if you need access.
-          </p>
-          <p className="text-center text-[10px] text-muted-grey/80">
-            Local preview session — connect PostgreSQL + Auth.js in Phase 1 for
-            server-verified authentication.
-          </p>
-        </form>
-
-        <p className="mt-8 text-[11px] font-medium uppercase tracking-[0.22em] text-muted-grey/80">
-          KODE · FLEET LEDGER
-        </p>
-      </div>
-    </div>
+        )}
+      </form>
+      <p className="mt-5 text-center text-xs leading-relaxed text-[#c0cbd5]">
+        Only provisioned accounts can sign in. Account enrollment and password
+        recovery are not enabled in this Phase 1 build; no password or identity is
+        saved in this browser.
+      </p>
+    </section>
   );
 }
