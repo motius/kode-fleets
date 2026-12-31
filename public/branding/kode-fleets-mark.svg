@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="KODE Fleets app icon">
+  <defs>
+    <radialGradient id="kf-bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#163552"/>
+      <stop offset="58%" stop-color="#0E2338"/>
+      <stop offset="100%" stop-color="#081421"/>
+    </radialGradient>
+    <linearGradient id="kf-gold" x1="20" y1="20" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5C87B"/>
+      <stop offset="48%" stop-color="#B18B32"/>
+      <stop offset="100%" stop-color="#8F6C1E"/>
+    </linearGradient>
+    <linearGradient id="kf-gold-soft" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DFC06C" stop-opacity="0.42"/>
+      <stop offset="50%" stop-color="#B18B32" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#8F6C1E" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded luxury icon chassis -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#kf-bg)"/>
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="url(#kf-gold-soft)" stroke-width="1.5"/>
+
+  <!-- Subtle architectural inner frame -->
+  <rect x="14" y="14" width="100" height="100" rx="20" stroke="#B18B32" stroke-opacity="0.14" stroke-width="1"/>
+
+  <!-- Precision Balance Scale Crest -->
+  <!-- Crown finial -->
+  <path d="M64 25 L68 31 L64 35 L60 31 Z" fill="url(#kf-gold)"/>
+
+  <!-- Central vertical pillar (tapered architectural column) -->
+  <path d="M62 38 H66 L67.5 91 H60.5 Z" fill="url(#kf-gold)"/>
+
+  <!-- Stepped pedestal base -->
+  <rect x="48" y="90" width="32" height="3.5" rx="1.75" fill="url(#kf-gold)"/>
+  <path d="M41 97.5 H87 L83 93.5 H45 Z" fill="url(#kf-gold)"/>
+  <rect x="38" y="97.5" width="52" height="3" rx="1.5" fill="url(#kf-gold)"/>
+
+  <!-- Precision tapered horizontal balance beam -->
+  <path d="M27 47.5 L64 42.5 L101 47.5 L101 49.5 L64 47 L27 49.5 Z" fill="url(#kf-gold)"/>
+  <circle cx="27" cy="48.5" r="2.75" fill="url(#kf-gold)"/>
+  <circle cx="101" cy="48.5" r="2.75" fill="url(#kf-gold)"/>
+
+  <!-- Left suspension rods & weighing pan -->
+  <line x1="27" y1="50" x2="18.5" y2="71.5" stroke="url(#kf-gold)" stroke-width="1.65" stroke-linecap="round"/>
+  <line x1="27" y1="50" x2="35.5" y2="71.5" stroke="url(#kf-gold)" stroke-width="1.65" stroke-linecap="round"/>
+  <path d="M16.5 71.5 H37.5 C36 77.5 32 80 27 80 C22 80 18 77.5 16.5 71.5 Z" fill="url(#kf-gold)"/>
+  <rect x="15.5" y="70.5" width="23" height="2" rx="1" fill="#E5C87B"/>
+
+  <!-- Right suspension rods & weighing pan -->
+  <line x1="101" y1="50" x2="92.5" y2="71.5" stroke="url(#kf-gold)" stroke-width="1.65" stroke-linecap="round"/>
+  <line x1="101" y1="50" x2="109.5" y2="71.5" stroke="url(#kf-gold)" stroke-width="1.65" stroke-linecap="round"/>
+  <path d="M90.5 71.5 H111.5 C110 77.5 106 80 101 80 C96 80 92 77.5 90.5 71.5 Z" fill="url(#kf-gold)"/>
+  <rect x="89.5" y="70.5" width="23" height="2" rx="1" fill="#E5C87B"/>
+
+  <!-- Center pivot medallion -->
+  <circle cx="64" cy="46" r="6" fill="#0B1B2B" stroke="url(#kf-gold)" stroke-width="2"/>
+  <circle cx="64" cy="46" r="2.2" fill="#E5C87B"/>
+</svg>

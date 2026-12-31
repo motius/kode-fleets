@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-imperial-blue: #102a43;
+  --color-imperial-deep: #0b1b2b;
+  --color-imperial-secondary: #183b56;
+  --color-metallic-gold: #b18b32;
+  --color-metallic-gold-soft: #f1e9d2;
+  --color-warm-ivory: #f6f3ea;
+  --color-surface-white: #ffffff;
+  --color-muted-grey: #7b858d;
+  --color-border-ivory: #e5dfd0;
+  --color-financial-green: #216b4d;
+  --color-financial-red: #a13c3c;
+
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+}
+
+html,
+body {
+  background-color: #f6f3ea;
+  color: #0b1b2b;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
